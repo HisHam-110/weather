@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Widget</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.12/css/weather-icons.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .weather-widget {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .weather-widget:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        h1 {
+            color: #2d3436;
+            margin-bottom: 25px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .search-container {
+            display: flex;
+            margin-bottom: 25px;
+        }
+
+        #city-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px 0 0 50px;
+            background: #f1f2f6;
+            font-size: 16px;
+            outline: none;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        #search-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 0 50px 50px 0;
+            background: #0984e3;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #search-btn:hover {
+            background: #0770c4;
+        }
+
+        .weather-info {
+            display: none;
+            margin-top: 20px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .city-name {
+            font-size: 28px;
+            color: #2d3436;
+            margin-bottom: 10px;
+        }
+
+        .weather-icon {
+            font-size: 80px;
+            margin: 15px 0;
+            color: #fdcb6e;
+        }
+
+        .temperature {
+            font-size: 48px;
+            font-weight: 700;
+            color: #2d3436;
+            margin: 10px 0;
+        }
+
+        .weather-description {
+            font-size: 20px;
+            color: #636e72;
+            margin-bottom: 20px;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #dfe6e9;
+        }
+
+        .detail {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .detail i {
+            font-size: 24px;
+            color: #74b9ff;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3436;
+        }
+
+        .detail-label {
+            font-size: 14px;
+            color: #636e72;
+            margin-top: 5px;
+        }
+
+        .error-message {
+            color: #e17055;
+            margin-top: 15px;
+            font-size: 16px;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0984e3;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .last-searched {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #636e72;
+        }
+
+        .last-searched span {
+            font-weight: 600;
+            color: #0984e3;
+        }
+    </style>
+</head>
+<body>
+    <div class="weather-widget">
+        <h1>Weather Widget</h1>
+        
+        <div class="search-container">
+            <input type="text" id="city-input" placeholder="Enter city name...">
+            <button id="search-btn">Search</button>
+        </div>
+        
+        <div class="last-searched">Last searched: <span id="last-city">None</span></div>
+        
+        <div class="loading">
+            <div class="loading-spinner"></div>
+        </div>
+        
+        <div class="error-message" id="error-msg"></div>
+        
+        <div class="weather-info" id="weather-info">
+            <h2 class="city-name" id="city-name">City Name</h2>
+            <div class="weather-icon">
+                <i id="weather-icon" class="wi wi-day-sunny"></i>
+            </div>
+            <div class="temperature" id="temperature">--°C</div>
+            <div class="weather-description" id="weather-description">Weather Condition</div>
+            
+            <div class="weather-details">
+                <div class="detail">
+                    <i class="wi wi-humidity"></i>
+                    <div class="detail-value" id="humidity">--%</div>
+                    <div class="detail-label">Humidity</div>
+                </div>
+                <div class="detail">
+                    <i class="wi wi-strong-wind"></i>
+                    <div class="detail-value" id="wind-speed">-- m/s</div>
+                    <div class="detail-label">Wind Speed</div>
+                </div>
+                <div class="detail">
+                    <i class="wi wi-barometer"></i>
+                    <div class="detail-value" id="pressure">-- hPa</div>
+                    <div class="detail-label">Pressure</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration
+        const API_KEY = 'c46896109fd9e543c26a1f4765c46468'; // Replace with your OpenWeatherMap API key
+        const BASE_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+        // DOM Elements
+        const cityInput = document.getElementById('city-input');
+        const searchBtn = document.getElementById('search-btn');
+        const weatherInfo = document.getElementById('weather-info');
+        const errorMsg = document.getElementById('error-msg');
+        const loading = document.querySelector('.loading');
+        const lastCitySpan = document.getElementById('last-city');
+
+        // Weather icon mapping
+        const weatherIcons = {
+            '01d': 'wi-day-sunny',
+            '01n': 'wi-night-clear',
+            '02d': 'wi-day-cloudy',
+            '02n': 'wi-night-cloudy',
+            '03d': 'wi-cloud',
+            '03n': 'wi-cloud',
+            '04d': 'wi-cloudy',
+            '04n': 'wi-cloudy',
+            '09d': 'wi-rain',
+            '09n': 'wi-rain',
+            '10d': 'wi-day-rain',
+            '10n': 'wi-night-rain',
+            '11d': 'wi-thunderstorm',
+            '11n': 'wi-thunderstorm',
+            '13d': 'wi-snow',
+            '13n': 'wi-snow',
+            '50d': 'wi-fog',
+            '50n': 'wi-fog'
+        };
+
+        // Load last searched city from localStorage
+        document.addEventListener('DOMContentLoaded', () => {
+            const lastCity = localStorage.getItem('lastSearchedCity');
+            if (lastCity) {
+                lastCitySpan.textContent = lastCity;
+                // Optionally, automatically load weather for last searched city
+                // fetchWeather(lastCity);
+            }
+        });
+
+        // Event Listeners
+        searchBtn.addEventListener('click', searchWeather);
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchWeather();
+            }
+        });
+
+        // Search weather function
+        function searchWeather() {
+            const city = cityInput.value.trim();
+            
+            if (!city) {
+                showError('Please enter a city name');
+                return;
+            }
+            
+            fetchWeather(city);
+        }
+
+        // Fetch weather data from API
+        async function fetchWeather(city) {
+            showLoading();
+            hideError();
+            hideWeatherInfo();
+            
+            try {
+                const response = await fetch(`${BASE_URL}?q=${city}&appid=${API_KEY}&units=metric`);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to fetch weather data');
+                }
+                
+                displayWeather(data);
+                saveLastSearchedCity(city);
+                
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display weather data
+        function displayWeather(data) {
+            const cityName = data.name;
+            const country = data.sys.country;
+            const temperature = Math.round(data.main.temp);
+            const description = data.weather[0].description;
+            const iconCode = data.weather[0].icon;
+            const humidity = data.main.humidity;
+            const windSpeed = data.wind.speed;
+            const pressure = data.main.pressure;
+            
+            document.getElementById('city-name').textContent = `${cityName}, ${country}`;
+            document.getElementById('temperature').textContent = `${temperature}°C`;
+            document.getElementById('weather-description').textContent = description;
+            document.getElementById('humidity').textContent = `${humidity}%`;
+            document.getElementById('wind-speed').textContent = `${windSpeed} m/s`;
+            document.getElementById('pressure').textContent = `${pressure} hPa`;
+            
+            // Set weather icon
+            const weatherIcon = document.getElementById('weather-icon');
+            weatherIcon.className = `wi ${weatherIcons[iconCode] || 'wi-day-sunny'}`;
+            
+            showWeatherInfo();
+        }
+
+        // Save last searched city to localStorage
+        function saveLastSearchedCity(city) {
+            localStorage.setItem('lastSearchedCity', city);
+            lastCitySpan.textContent = city;
+        }
+
+        // UI Helper Functions
+        function showLoading() {
+            loading.style.display = 'block';
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+        }
+
+        function showWeatherInfo() {
+            weatherInfo.style.display = 'block';
+        }
+
+        function hideWeatherInfo() {
+            weatherInfo.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMsg.style.display = 'none';
+        }
+
+        // Demo data for preview (remove in production)
+        function loadDemoData() {
+            // This is just for demonstration - remove in production
+            document.getElementById('city-name').textContent = 'London, UK';
+            document.getElementById('temperature').textContent = '18°C';
+            document.getElementById('weather-description').textContent = 'Partly cloudy';
+            document.getElementById('humidity').textContent = '65%';
+            document.getElementById('wind-speed').textContent = '4.5 m/s';
+            document.getElementById('pressure').textContent = '1012 hPa';
+            
+            showWeatherInfo();
+            lastCitySpan.textContent = 'London';
+        }
+
+        // Load demo data on first visit
+        window.onload = loadDemoData;
+    </script>
+</body>
+</html>
